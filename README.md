@@ -1,128 +1,95 @@
-# kanpo-pdf-collector
+# 官報「会社決算公告」PDF自動収集システム
 
-官報に掲載された決算公告のPDF URLを自動収集するツールです。  
-**このリポジトリの内容・利用方法・注意点をまとめています。**
+## 概要
+官報に掲載された会社決算公告PDFのURLを自動収集するPythonツールです。
+- 特定日付の決算公告PDF取得
+- 過去遡行バッチモード（0件の日は正常扱い）
+- 出力はJSON形式
 
 ---
 
-## このリポジトリでできること
+## 使い方
 
-- ✅ 官報サイトから決算公告セクションを取得
-- ✅ HTMLから決算公告のPDF URLを抽出
-- ✅ メタ情報（タイトル、日付、URL）をJSON化
-- ✅ GitHub Actionsで毎日自動実行
+### 1. 仮想環境の作成
+```sh
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+```
 
-**このリポジトリでは行わないこと**
+### 2. 依存パッケージのインストール
+```sh
+pip install -r requirements.txt
+```
 
-- ❌ PDFの解析・読み込み
-- ❌ 財務数値の抽出
-- ❌ 財務分析・評価・判定
-- ❌ データの加工・変換（URL取得以外）
+### 3. 実行例
+```sh
+# 特定日
+python fetch_kanpo.py --date 20251225
+
+# バッチモード（30日遡行）
+python fetch_kanpo.py --date 20251225 --batch --max-days 30
+```
 
 ---
 
 ## 出力例
-
 ```json
-[
+{
+  "date": "20251225",
+  "count": 1,
+  "results": [
     {
-        "title": "決算公告（株式会社ABC）",
-        "url": "https://kanpo.go.jp/pdf/2025-01-15_001.pdf",
-        "date": "2025-01-15"
-    },
-    {
-        "title": "決算公告（株式会社DEF）",
-        "url": "https://kanpo.go.jp/pdf/2025-01-15_002.pdf",
-        "date": "2025-01-15"
+      "source_page": "https://www.kanpo.go.jp/20251225/20251225g00284/20251225g002840144f.html",
+      "pdf_url": "https://www.kanpo.go.jp/20251225/20251225g00284/pdf/20251225g002840144.pdf"
     }
-]
+  ]
+}
 ```
 
 ---
 
-## クイックスタート
-
-### ローカル実行
-
-1. 仮想環境の作成  
-     ```sh
-     python -m venv venv
-     source venv/bin/activate # Windows: venv\Scripts\activate
-     ```
-
-2. 依存パッケージのインストール  
-     ```sh
-     pip install -r requirements.txt
-     ```
-
-3. 実行  
-     ```sh
-     python fetch_kanpo.py
-     ```
-
-- 出力：`output/kanpo_pdfs.json`
-
-### GitHub Actions
-
-リポジトリをフォークすると、毎日00:00 UTC（9:00 JST）に自動実行されます。
+## システム要件
+- Python 3.8+
+- requests
+- beautifulsoup4
 
 ---
 
-## ファイル構成
-
-```
-kanpo-pdf-collector/
-├── README.md                # このファイル
-├── requirements.txt         # Python依存関係
-├── fetch_kanpo.py           # メイン処理
-├── config.py                # 設定
-├── output/
-│   └── kanpo_pdfs.json      # 出力JSON（自動生成）
-└── .github/
-        └── workflows/
-                └── fetch-kanpo-daily.yml # GitHub Actions設定
-```
-
----
-
-## 技術スタック
-
-- **言語**：Python 3.11+
-- **ライブラリ**：requests, beautifulsoup4
-- **CI/CD**：GitHub Actions
-- **実行環境**：ubuntu-latest（無料枠）
+## 設計・運用方針
+- 0件の日はエラーではなく正常状態
+- 官報HTML構造の変化に強いDOM解析
+- 取得対象は官報に既に公開されている情報のみ
 
 ---
 
 ## 注意事項
-
-- **取得対象**：官報に既に公開されている情報のみ
-- **利用目的**：個人利用・学習用を想定
-- **更新頻度**：毎日1回（00:00 UTC）
-- **データ保有期間**：リポジトリのcommit履歴に従う
+- 官報未発行日は404となります
+- 決算公告は毎日存在するとは限りません
+- PDF内容の解析・財務分析等は行いません
+- 個人利用・学習用を想定
 
 ---
 
-## トラブルシューティング
-
-### Q: PDFが取得されない
-A: 官報サイトのHTML構造が変更された可能性があります。Issueを作成してください。
-
-### Q: 特定日付の官報を取得したい
-A: `config.py`で`TARGET_DATE`を指定してください。
-
-### Q: 過去データも欲しい
-A: `--backfill`フラグで90日分を遡って取得可能です（別実装）。
+## ファイル構成
+```
+kanpo-pdf-collector/
+├── README.md
+├── requirements.txt
+├── fetch_kanpo.py
+├── .gitignore
+└── ...
+```
 
 ---
 
 ## ライセンス
-
 MIT License
 
 ---
 
 ## 参考
-
 - [官報発行サイト](https://www.kanpo.go.jp)
 - [GitHub Actions Documentation](https://docs.github.com/actions)
